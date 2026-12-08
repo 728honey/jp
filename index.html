@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>여행 날짜 맞추기</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  /* ===== 설정 ===== */
+  :root{
+    --bg:#f6f4ef; --card:#fff; --ink:#1f2a2e; --sub:#6b7478; --line:#e6e2d9;
+    --brand:#0f766e; --brand-soft:#d7efec;
+    --no:#e5484d; --no-soft:#fde3e4;
+    --maybe:#f5a524; --maybe-soft:#fff1d6;
+    --ok:#22a06b;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:15px;line-height:1.45}
+  button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+  input,select{font:inherit;color:inherit}
+  .wrap{max-width:560px;margin:0 auto;padding:16px 14px 80px}
+  .card{background:var(--card);border-radius:var(--radius);padding:16px;box-shadow:0 1px 2px rgba(0,0,0,.04);border:1px solid var(--line);margin-bottom:12px}
+  h1{font-size:22px;margin:0 0 4px;letter-spacing:-.3px}
+  h2{font-size:16px;margin:0 0 10px}
+  .sub{color:var(--sub);font-size:13px}
+  .row{display:flex;gap:8px;align-items:center}
+  .between{justify-content:space-between}
+  .btn{padding:10px 14px;border-radius:10px;background:var(--brand);color:#fff;font-weight:600}
+  .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .btn.small{padding:6px 10px;font-size:13px;border-radius:8px}
+  .btn:disabled{opacity:.5}
+  .field{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+  .field label{font-size:12px;color:var(--sub);font-weight:600}
+  .field input,.field select{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;width:100%}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .banner{background:#fff7e0;border:1px solid #f1d58a;color:#7a5b00;font-size:12.5px;padding:8px 12px;border-radius:10px;margin-bottom:12px}
+  .hidden{display:none!important}
+
+  /* 헤더 */
+  .hero{background:linear-gradient(135deg,#0f766e,#14532d);color:#fff;border:0}
+  .hero .sub{color:rgba(255,255,255,.8)}
+  .hero .btn.ghost{background:rgba(255,255,255,.15);color:#fff;border-color:rgba(255,255,255,.3)}
+
+  /* 탭 */
+  .tabs{display:flex;background:#ebe7de;border-radius:12px;padding:4px;margin-bottom:12px;position:sticky;top:8px;z-index:5}
+  .tabs button{flex:1;padding:9px 4px;border-radius:9px;font-weight:600;color:var(--sub);font-size:14px}
+  .tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+
+  /* 이름 */
+  .me{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .me b{color:var(--brand)}
+
+  /* 브러시 */
+  .brushes{display:flex;gap:6px;margin:4px 0 12px}
+  .brushes button{flex:1;padding:9px 6px;border-radius:10px;border:2px solid var(--line);background:#fff;font-weight:600;font-size:13.5px}
+  .brushes button.on[data-b="no"]{border-color:var(--no);background:var(--no-soft);color:#b4232a}
+  .brushes button.on[data-b="maybe"]{border-color:var(--maybe);background:var(--maybe-soft);color:#8a5a00}
+  .brushes button.on[data-b="clear"]{border-color:var(--sub);background:#f1f1f1}
+
+  /* 달력 */
+  .month{margin-bottom:16px}
+  .month h3{font-size:15px;margin:0 0 8px}
+  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .dow{text-align:center;font-size:11.5px;color:var(--sub);font-weight:600;padding-bottom:2px}
+  .dow.sun{color:var(--no)} .dow.sat{color:#2563eb}
+  .day{aspect-ratio:1/1;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px;font-weight:600;background:#f4f2ec;position:relative;user-select:none}
+  .day.out{background:transparent;color:#cfcac0;font-weight:400}
+  .day.sun{color:var(--no)} .day.sat{color:#2563eb}
+  .day.in{cursor:pointer}
+  .day.st-no{background:var(--no);color:#fff}
+  .day.st-maybe{background:var(--maybe);color:#fff}
+  .day .mk{font-size:10px;line-height:1;margin-top:1px;opacity:.9}
+  .day .cnt{font-size:10px;font-weight:700;margin-top:1px}
+  .day.sel{outline:2px solid var(--ink);outline-offset:1px}
+  .day.hl{box-shadow:inset 0 0 0 3px #facc15}
+
+  .legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--sub);margin-bottom:10px}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+
+  .save-state{font-size:12px;color:var(--sub)}
+  .save-state.ok{color:var(--ok)}
+
+  /* 멤버 */
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:#f1efe9;font-size:13px}
+  .chip .x{color:var(--sub);font-size:14px;padding:0 2px}
+  .chip.no{background:var(--no-soft);color:#b4232a}
+  .chip.maybe{background:var(--maybe-soft);color:#8a5a00}
+  .chip.ok{background:#dcf3e7;color:#146c43}
+
+  /* 추천 */
+  .rec{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px;background:#fff;cursor:pointer}
+  .rec.best{border:2px solid var(--brand);background:#f3faf9}
+  .rec .when{font-size:16px;font-weight:700}
+  .rec .meta{font-size:12.5px;color:var(--sub);margin:2px 0 8px}
+  .badge{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;margin-right:4px}
+  .badge.all{background:#dcf3e7;color:#146c43}
+  .badge.part{background:#eef0f2;color:#444}
+  .badge.rank{background:var(--brand);color:#fff}
+  .toggle{display:flex;align-items:center;gap:8px;font-size:13.5px}
+  .toggle input{width:18px;height:18px;accent-color:var(--brand)}
+
+  .detail{margin-top:10px;padding:12px;border-radius:10px;background:#faf9f6;border:1px solid var(--line);font-size:13.5px}
+  .empty{text-align:center;color:var(--sub);padding:24px 8px;font-size:14px}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1f2a2e;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:.2s;pointer-events:none;z-index:50}
+  .toast.show{opacity:1}
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center;z-index:40}
+  .modal{background:#fff;width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:18px 16px 24px}
+  .recent a{display:block;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px;color:var(--ink);text-decoration:none;background:#fff}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="demoBanner" class="banner hidden">⚠ 데모 모드: 이 기기에만 저장돼요. 친구들과 함께 쓰려면 index.html 안의 <b>GAS_URL</b>을 설정하세요.</div>
+
+  <!-- ===== 첫 화면: 여행 만들기 ===== -->
+  <section id="viewCreate" class="hidden">
+    <div class="card hero">
+      <h1>✈️ 여행 날짜 맞추기</h1>
+      <div class="sub">친구들이 안 되는 날만 찍으면, 다 같이 되는 날을 찾아드려요.</div>
+    </div>
+    <div class="card">
+      <h2>새 여행 만들기</h2>
+      <div class="field"><label>여행 이름</label><input id="cTitle" placeholder="예) 대학 동기 제주도" maxlength="40"></div>
+      <div class="grid2">
+        <div class="field"><label>후보 기간 시작</label><input id="cStart" type="date"></div>
+        <div class="field"><label>후보 기간 끝</label><input id="cEnd" type="date"></div>
+      </div>
+      <div class="field"><label>여행 길이</label><select id="cDays"></select></div>
+      <button class="btn" style="width:100%" id="btnCreate">만들고 링크 받기</button>
+    </div>
+    <div class="card recent hidden" id="recentBox">
+      <h2>최근 본 여행</h2>
+      <div id="recentList"></div>
+    </div>
+  </section>
+
+  <!-- ===== 여행 화면 ===== -->
+  <section id="viewTrip" class="hidden">
+    <div class="card hero">
+      <div class="row between" style="align-items:flex-start">
+        <div>
+          <h1 id="tTitle"></h1>
+          <div class="sub" id="tSub"></div>
+        </div>
+        <button class="btn ghost small" id="btnSettings">⚙︎</button>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn ghost small" id="btnShare">🔗 링크 복사</button>
+        <button class="btn ghost small" id="btnRefresh">↻ 새로고침</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div id="nameEdit">
+        <div class="field" style="margin:0"><label>내 이름 (먼저 입력해 주세요)</label>
+          <div class="row"><input id="nameInput" placeholder="이름" maxlength="12" style="flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:10px"><button class="btn" id="btnName">확인</button></div>
+        </div>
+        <div class="chips" id="nameQuick" style="margin-top:8px"></div>
+      </div>
+      <div id="nameShow" class="me hidden">
+        <span><b id="meName"></b> 님으로 입력 중</span>
+        <button class="btn ghost small" id="btnChangeName">변경</button>
+        <span class="save-state" id="saveState" style="margin-left:auto"></span>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button data-tab="mine" class="on">📅 내 일정</button>
+      <button data-tab="all">👥 전체 현황</button>
+      <button data-tab="rec">⭐ 추천</button>
+    </div>
+
+    <!-- 내 일정 -->
+    <div class="card" id="tabMine">
+      <div class="sub" style="margin-bottom:6px">펜을 고르고 날짜를 누르세요. 다시 누르면 지워져요.</div>
+      <div class="brushes">
+        <button data-b="no" class="on">✕ 안 돼요</button>
+        <button data-b="maybe">△ 애매해요</button>
+        <button data-b="clear">지우개</button>
+      </div>
+      <div id="calMine"></div>
+    </div>
+
+    <!-- 전체 현황 -->
+    <div class="card hidden" id="tabAll">
+      <div class="legend">
+        <span><i style="background:#22a06b"></i>모두 가능</span>
+        <span><i style="background:#9fd8bd"></i>일부 불가</span>
+        <span><i style="background:var(--no)"></i>절반 이상 불가</span>
+      </div>
+      <div class="sub" style="margin-bottom:8px">숫자 = 가능한 인원. 날짜를 누르면 누가 안 되는지 보여요.</div>
+      <div id="calAll"></div>
+      <div id="dayDetail"></div>
+      <h2 style="margin-top:16px">참여자 <span class="sub" id="memberCount"></span></h2>
+      <div class="chips" id="memberChips"></div>
+    </div>
+
+    <!-- 추천 -->
+    <div class="card hidden" id="tabRec">
+      <div class="row between" style="margin-bottom:12px;flex-wrap:wrap;gap:10px">
+        <label class="toggle"><input type="checkbox" id="optWeekend" checked> 주말 낀 일정 우선 (연차 적게)</label>
+      </div>
+      <div id="recList"></div>
+    </div>
+  </section>
+
+  <div id="loading" class="empty">불러오는 중…</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   ① 여기에 Apps Script 웹앱 URL을 붙여넣으세요.
+      비워두면 이 기기에서만 동작하는 데모 모드가 됩니다.
+   ========================================================= */
+const GAS_URL = '';
+
+/* ---------- 유틸 ---------- */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate()+n); return ymd(d); };
+const DOW = ['일','월','화','수','목','금','토'];
+const dow = s => parse(s).getDay();
+const fmt = s => { const d = parse(s); return `${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})`; };
+const lenLabel = n => n === 1 ? '당일치기' : `${n-1}박${n}일`;
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),1800); }
+function rangeDates(t){ const out=[]; let s=t.start; while(s<=t.end){ out.push(s); s=addDays(s,1); } return out; }
+
+/* ---------- API (GAS 또는 데모용 localStorage) ---------- */
+const DEMO = !GAS_URL;
+const api = {
+  async get(tripId){
+    if (DEMO){ const raw = localStorage.getItem('tp:'+tripId); return raw ? {ok:true, ...JSON.parse(raw)} : {ok:true, trip:null, members:[]}; }
+    const r = await fetch(`${GAS_URL}?action=get&trip=${encodeURIComponent(tripId)}&_=${Date.now()}`);
+    return r.json();
+  },
+  async post(body){
+    if (DEMO){
+      const key='tp:'+body.tripId; const db = JSON.parse(localStorage.getItem(key) || '{"trip":null,"members":[]}');
+      if (body.action==='saveTrip') db.trip = body.trip;
+      if (body.action==='saveMember'){ db.members = db.members.filter(m=>m.name!==body.name); db.members.push({name:body.name, dates:body.dates}); }
+      if (body.action==='deleteMember') db.members = db.members.filter(m=>m.name!==body.name);
+      localStorage.setItem(key, JSON.stringify(db)); return {ok:true};
+    }
+    const r = await fetch(GAS_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(body)});
+    return r.json();
+  }
+};
+
+/* ---------- 상태 ---------- */
+const S = { tripId:null, trip:null, members:[], me:null, myDates:{}, brush:'no', tab:'mine', selDay:null, hlRange:null, dirty:false };
+
+/* ---------- 시작 ---------- */
+init();
+async function init(){
+  if (DEMO) $('#demoBanner').classList.remove('hidden');
+  const daySel = $('#cDays');
+  for (let i=1;i<=10;i++) daySel.insertAdjacentHTML('beforeend', `<option value="${i}" ${i===3?'selected':''}>${lenLabel(i)}</option>`);
+  const today = ymd(new Date());
+  $('#cStart').value = today; $('#cEnd').value = addDays(today, 60);
+
+  S.tripId = new URLSearchParams(location.search).get('t');
+  if (!S.tripId){ showCreate(); return; }
+  await load();
+  setInterval(()=>{ if (!document.hidden && !S.dirty) load(true); }, 20000);
+}
+
+function showCreate(){
+  $('#loading').classList.add('hidden'); $('#viewCreate').classList.remove('hidden');
+  const recent = JSON.parse(localStorage.getItem('tp:recent') || '[]');
+  if (recent.length){
+    $('#recentBox').classList.remove('hidden');
+    $('#recentList').innerHTML = recent.map(r=>`<a href="?t=${encodeURIComponent(r.id)}">${esc(r.title)} <span class="sub">${fmt(r.start)} ~ ${fmt(r.end)}</span></a>`).join('');
+  }
+}
+
+$('#btnCreate').onclick = async () => {
+  const trip = readTripForm('c');
+  if (!trip) return;
+  const id = Math.random().toString(36).slice(2,8);
+  $('#btnCreate').disabled = true;
+  try{
+    await api.post({action:'saveTrip', tripId:id, trip});
+    history.replaceState(null,'',`?t=${id}`);
+    S.tripId = id;
+    $('#viewCreate').classList.add('hidden');
+    await load();
+    copyLink();
+  }catch(e){ toast('저장 실패: GAS 설정을 확인하세요'); }
+  $('#btnCreate').disabled = false;
+};
+
+function readTripForm(p){
+  const title = $(`#${p}Title`).value.trim() || '우리 여행';
+  const start = $(`#${p}Start`).value, end = $(`#${p}End`).value, days = +$(`#${p}Days`).value;
+  if (!start || !end){ toast('기간을 입력하세요'); return null; }
+  if (end < start){ toast('끝 날짜가 시작보다 빨라요'); return null; }
+  const span = rangeDates({start,end}).length;
+  if (span > 180){ toast('후보 기간은 180일 이내로 해주세요'); return null; }
+  if (span < days){ toast('후보 기간이 여행 길이보다 짧아요'); return null; }
+  return {title, start, end, days};
+}
+
+async function load(silent){
+  try{
+    const res = await api.get(S.tripId);
+    if (!res.ok) throw new Error(res.error);
+    if (!res.trip){ $('#loading').textContent = '없는 여행 링크예요. 링크를 다시 확인해 주세요.'; return; }
+    S.trip = res.trip; S.members = res.members || [];
+    saveRecent();
+    if (!S.me){
+      const saved = localStorage.getItem('tp:name:'+S.tripId);
+      if (saved) setMe(saved, true);
+    } else if (!S.dirty){
+      const m = S.members.find(m=>m.name===S.me); S.myDates = m ? {...m.dates} : S.myDates;
+    }
+    $('#loading').classList.add('hidden'); $('#viewTrip').classList.remove('hidden');
+    renderAll();
+    if (silent === true) {} else if (silent === 'btn') toast('최신 상태예요');
+  }catch(e){
+    if (!silent) $('#loading').textContent = '불러오지 못했어요. 인터넷 연결이나 GAS 설정을 확인해 주세요.';
+  }
+}
+
+function saveRecent(){
+  let r = JSON.parse(localStorage.getItem('tp:recent') || '[]').filter(x=>x.id!==S.tripId);
+  r.unshift({id:S.tripId, title:S.trip.title, start:S.trip.start, end:S.trip.end});
+  localStorage.setItem('tp:recent', JSON.stringify(r.slice(0,8)));
+}
+
+/* ---------- 이름 ---------- */
+function setMe(name, quiet){
+  name = name.trim(); if (!name) return;
+  S.me = name; localStorage.setItem('tp:name:'+S.tripId, name);
+  const m = S.members.find(m=>m.name===name);
+  S.myDates = m ? {...m.dates} : {};
+  $('#meName').textContent = name;
+  $('#nameEdit').classList.add('hidden'); $('#nameShow').classList.remove('hidden');
+  $('#saveState').textContent = m ? '불러옴' : '';
+  if (!quiet) renderAll();
+}
+$('#btnName').onclick = () => setMe($('#nameInput').value);
+$('#nameInput').onkeydown = e => { if (e.key==='Enter') setMe(e.target.value); };
+$('#btnChangeName').onclick = () => {
+  $('#nameShow').classList.add('hidden'); $('#nameEdit').classList.remove('hidden');
+  $('#nameInput').value = S.me || ''; S.me = null; renderAll();
+};
+
+/* ---------- 상단 버튼 ---------- */
+function copyLink(){
+  const url = location.href;
+  const text = `✈️ ${S.trip.title} 날짜 맞추기\n안 되는 날짜만 체크해줘!\n${url}`;
+  if (navigator.share && /Mobi/i.test(navigator.userAgent)) { navigator.share({title:S.trip.title, text, url}).catch(()=>{}); return; }
+  navigator.clipboard?.writeText(text).then(()=>toast('링크를 복사했어요 — 단톡방에 붙여넣기!'), ()=>prompt('이 링크를 복사하세요', url));
+}
+$('#btnShare').onclick = copyLink;
+$('#btnRefresh').onclick = () => load('btn');
+$('#btnSettings').onclick = openSettings;
+
+/* ---------- 탭 ---------- */
+$$('.tabs button').forEach(b => b.onclick = () => {
+  S.tab = b.dataset.tab;
+  $$('.tabs button').forEach(x=>x.classList.toggle('on', x===b));
+  $('#tabMine').classList.toggle('hidden', S.tab!=='mine');
+  $('#tabAll').classList.toggle('hidden', S.tab!=='all');
+  $('#tabRec').classList.toggle('hidden', S.tab!=='rec');
+  renderAll();
+});
+$$('.brushes button').forEach(b => b.onclick = () => {
+  S.brush = b.dataset.b; $$('.brushes button').forEach(x=>x.classList.toggle('on', x===b));
+});
+$('#optWeekend').onchange = renderRec;
+
+/* ---------- 렌더 ---------- */
+function renderAll(){
+  const t = S.trip;
+  $('#tTitle').textContent = t.title;
+  $('#tSub').textContent = `${fmt(t.start)} ~ ${fmt(t.end)} 중 ${lenLabel(t.days)} · ${S.members.length}명 참여`;
+  // 이름 빠른 선택
+  $('#nameQuick').innerHTML = S.members.map(m=>`<button class="chip" data-n="${esc(m.name)}">${esc(m.name)}</button>`).join('');
+  $$('#nameQuick .chip').forEach(c=>c.onclick=()=>setMe(c.dataset.n));
+  if (S.tab==='mine') renderMine();
+  if (S.tab==='all') renderAllCal();
+  if (S.tab==='rec') renderRec();
+}
+
+function monthsOf(t){
+  const res=[]; let d = parse(t.start); d.setDate(1);
+  const last = parse(t.end);
+  while (d <= last){ res.push([d.getFullYear(), d.getMonth()]); d = new Date(d.getFullYear(), d.getMonth()+1, 1); }
+  return res;
+}
+function calendarHTML(cellFn){
+  const t = S.trip; let html='';
+  for (const [y,m] of monthsOf(t)){
+    html += `<div class="month"><h3>${y}년 ${m+1}월</h3><div class="cal">`;
+    html += DOW.map((w,i)=>`<div class="dow ${i===0?'sun':i===6?'sat':''}">${w}</div>`).join('');
+    const first = new Date(y,m,1).getDay(), n = new Date(y,m+1,0).getDate();
+    for (let i=0;i<first;i++) html += '<div></div>';
+    for (let d=1; d<=n; d++){
+      const s = `${y}-${pad(m+1)}-${pad(d)}`, w = dow(s);
+      const inR = s>=t.start && s<=t.end;
+      const base = `day ${w===0?'sun':w===6?'sat':''} ${inR?'in':'out'}`;
+      html += inR ? cellFn(s, base, d) : `<div class="${base}">${d}</div>`;
+    }
+    html += '</div></div>';
+  }
+  return html;
+}
+
+function renderMine(){
+  const box = $('#calMine');
+  if (!S.me){ box.innerHTML = '<div class="empty">위에서 이름을 먼저 입력해 주세요 🙂</div>'; return; }
+  box.innerHTML = calendarHTML((s, base, d) => {
+    const st = S.myDates[s];
+    return `<div class="${base} ${st?'st-'+st:''}" data-d="${s}">${d}${st?`<span class="mk">${st==='no'?'안됨':'애매'}</span>`:''}</div>`;
+  });
+  box.querySelectorAll('.day.in').forEach(el => el.onclick = () => {
+    const s = el.dataset.d, cur = S.myDates[s];
+    if (S.brush==='clear' || cur===S.brush) delete S.myDates[s]; else S.myDates[s] = S.brush;
+    renderMine(); queueSave();
+  });
+}
+
+let saveTimer;
+function queueSave(){
+  S.dirty = true; $('#saveState').textContent='저장 중…'; $('#saveState').className='save-state';
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    try{
+      await api.post({action:'saveMember', tripId:S.tripId, name:S.me, dates:S.myDates});
+      const i = S.members.findIndex(m=>m.name===S.me);
+      const rec = {name:S.me, dates:{...S.myDates}};
+      if (i>=0) S.members[i]=rec; else S.members.push(rec);
+      S.dirty = false;
+      $('#saveState').textContent='✓ 저장됨'; $('#saveState').className='save-state ok';
+      $('#tSub').textContent = `${fmt(S.trip.start)} ~ ${fmt(S.trip.end)} 중 ${lenLabel(S.trip.days)} · ${S.members.length}명 참여`;
+    }catch(e){ $('#saveState').textContent='저장 실패 — 다시 눌러주세요'; }
+  }, 700);
+}
+
+function dayStatus(s){
+  const no=[], maybe=[];
+  S.members.forEach(m => { const v=m.dates[s]; if (v==='no') no.push(m.name); else if (v==='maybe') maybe.push(m.name); });
+  return {no, maybe};
+}
+
+function renderAllCal(){
+  const total = S.members.length;
+  const inHl = s => S.hlRange && s>=S.hlRange[0] && s<=S.hlRange[1];
+  $('#calAll').innerHTML = total ? calendarHTML((s, base, d) => {
+    const {no, maybe} = dayStatus(s), ok = total - no.length;
+    let bg, fg='#fff';
+    if (no.length===0) bg = maybe.length ? '#5cbf8f' : '#22a06b';
+    else if (no.length/total >= .5) bg = 'var(--no)';
+    else { bg = '#9fd8bd'; fg='#14532d'; }
+    return `<div class="${base} ${S.selDay===s?'sel':''} ${inHl(s)?'hl':''}" data-d="${s}" style="background:${bg};color:${fg}">${d}<span class="cnt">${ok}/${total}</span></div>`;
+  }) : '<div class="empty">아직 아무도 입력하지 않았어요.<br>링크를 친구들에게 보내보세요!</div>';
+  $$('#calAll .day.in').forEach(el => el.onclick = () => { S.selDay = S.selDay===el.dataset.d ? null : el.dataset.d; renderAllCal(); });
+
+  // 날짜 상세
+  if (S.selDay && total){
+    const {no, maybe} = dayStatus(S.selDay);
+    const ok = S.members.map(m=>m.name).filter(n=>!no.includes(n) && !maybe.includes(n));
+    $('#dayDetail').innerHTML = `<div class="detail"><b>${fmt(S.selDay)}</b>
+      <div style="margin-top:8px" class="chips">
+      ${ok.map(n=>`<span class="chip ok">○ ${esc(n)}</span>`).join('')}
+      ${maybe.map(n=>`<span class="chip maybe">△ ${esc(n)}</span>`).join('')}
+      ${no.map(n=>`<span class="chip no">✕ ${esc(n)}</span>`).join('')}</div></div>`;
+  } else $('#dayDetail').innerHTML = '';
+
+  // 참여자
+  $('#memberCount').textContent = `${total}명`;
+  $('#memberChips').innerHTML = S.members.map(m => {
+    const n = Object.values(m.dates).filter(v=>v==='no').length;
+    return `<span class="chip">${esc(m.name)} <span class="sub">불가 ${n}일</span><button class="x" data-n="${esc(m.name)}" title="삭제">×</button></span>`;
+  }).join('') || '<span class="sub">없음</span>';
+  $$('#memberChips .x').forEach(b => b.onclick = async () => {
+    if (!confirm(`'${b.dataset.n}' 님의 입력을 삭제할까요?`)) return;
+    await api.post({action:'deleteMember', tripId:S.tripId, name:b.dataset.n});
+    if (S.me===b.dataset.n) S.myDates = {};
+    S.members = S.members.filter(m=>m.name!==b.dataset.n); renderAll(); toast('삭제했어요');
+  });
+}
+
+/* ---------- 추천 ---------- */
+function recommend(){
+  const t = S.trip, days = rangeDates(t), D = t.days, weekendPref = $('#optWeekend').checked;
+  const res = [];
+  for (let i=0; i+D<=days.length; i++){
+    const win = days.slice(i, i+D), no=[], maybe=[];
+    S.members.forEach(m => {
+      const vals = win.map(d=>m.dates[d]);
+      if (vals.includes('no')) no.push(m.name); else if (vals.includes('maybe')) maybe.push(m.name);
+    });
+    const weekdays = win.filter(d => { const w=dow(d); return w!==0 && w!==6; }).length;
+    res.push({start:win[0], end:win[D-1], no, maybe, weekdays});
+  }
+  res.sort((a,b) =>
+    a.no.length - b.no.length ||
+    (weekendPref ? a.weekdays - b.weekdays : 0) ||
+    a.maybe.length - b.maybe.length ||
+    (a.start < b.start ? -1 : 1));
+  return res;
+}
+
+function renderRec(){
+  const total = S.members.length;
+  if (!total){ $('#recList').innerHTML = '<div class="empty">아직 입력한 사람이 없어요.<br>친구들이 입력하면 여기서 추천해 드려요.</div>'; return; }
+  const list = recommend().slice(0, 10);
+  const allOk = list.filter(r=>r.no.length===0).length;
+  let html = `<div class="sub" style="margin-bottom:10px">${allOk ? `🎉 <b style="color:var(--ok)">전원 가능한 일정</b>이 있어요!` : '전원 가능한 일정은 없어요. 가장 많이 갈 수 있는 순서예요.'}</div>`;
+  html += list.map((r,i) => {
+    const ok = total - r.no.length;
+    const range = r.start===r.end ? fmt(r.start) : `${fmt(r.start)} ~ ${fmt(r.end)}`;
+    return `<div class="rec ${i===0?'best':''}" data-s="${r.start}" data-e="${r.end}">
+      <div class="row between"><span class="when">${range}</span><span><span class="badge rank">${i+1}위</span></span></div>
+      <div class="meta">${r.no.length? `<span class="badge part">${ok}/${total}명 가능</span>` : `<span class="badge all">전원 가능</span>`} 평일 ${r.weekdays}일 포함${r.weekdays?` (연차 최대 ${r.weekdays}일)`:''}</div>
+      <div class="chips">
+        ${r.no.map(n=>`<span class="chip no">✕ ${esc(n)}</span>`).join('')}
+        ${r.maybe.map(n=>`<span class="chip maybe">△ ${esc(n)}</span>`).join('')}
+        ${!r.no.length && !r.maybe.length ? '<span class="chip ok">모두 OK</span>' : ''}
+      </div></div>`;
+  }).join('');
+  html += `<div class="sub" style="margin-top:8px">카드를 누르면 전체 현황 달력에서 해당 기간을 보여줘요. 공휴일은 반영하지 않아요.</div>`;
+  $('#recList').innerHTML = html;
+  $$('#recList .rec').forEach(el => el.onclick = () => {
+    S.hlRange = [el.dataset.s, el.dataset.e]; S.selDay = null;
+    $$('.tabs button')[1].click();
+    setTimeout(()=>$('#calAll .hl')?.scrollIntoView({behavior:'smooth', block:'center'}), 50);
+  });
+}
+
+/* ---------- 설정 ---------- */
+function openSettings(){
+  const t = S.trip;
+  const bg = document.createElement('div'); bg.className='modal-bg';
+  bg.innerHTML = `<div class="modal">
+    <h2>여행 설정 수정</h2>
+    <div class="field"><label>여행 이름</label><input id="eTitle" value="${esc(t.title)}" maxlength="40"></div>
+    <div class="grid2">
+      <div class="field"><label>후보 기간 시작</label><input id="eStart" type="date" value="${t.start}"></div>
+      <div class="field"><label>후보 기간 끝</label><input id="eEnd" type="date" value="${t.end}"></div>
+    </div>
+    <div class="field"><label>여행 길이</label><select id="eDays">${Array.from({length:10},(_,i)=>`<option value="${i+1}" ${i+1===t.days?'selected':''}>${lenLabel(i+1)}</option>`).join('')}</select></div>
+    <div class="row"><button class="btn ghost" style="flex:1" id="eCancel">취소</button><button class="btn" style="flex:1" id="eSave">저장</button></div>
+  </div>`;
+  document.body.appendChild(bg);
+  bg.onclick = e => { if (e.target===bg) bg.remove(); };
+  $('#eCancel').onclick = () => bg.remove();
+  $('#eSave').onclick = async () => {
+    const trip = readTripForm('e'); if (!trip) return;
+    await api.post({action:'saveTrip', tripId:S.tripId, trip});
+    S.trip = trip; S.hlRange=null; bg.remove(); renderAll(); toast('수정했어요');
+  };
+}
+</script>
+</body>
+</html>
